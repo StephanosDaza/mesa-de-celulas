@@ -130,19 +130,32 @@ div[data-testid="stSliderTickBarMax"] { display: none; }
 
 # Datos y modelos
 
+def huella(ruta):
+    info = Path(ruta).stat()
+    return f"{info.st_size}-{int(info.st_mtime)}"
+
+
 @st.cache_resource
-def cargar_modelos():
+def _modelos(tags, firmas):
     torch.set_num_threads(2)
-    return {t: M.cargar(t, RAIZ / "pesos") for t in TAGS}
+    return {t: M.cargar(t, RAIZ / "pesos") for t in tags}
+
+
+def cargar_modelos():
+    return _modelos(tuple(TAGS), tuple(huella(RAIZ / "pesos" / f"{t}.pt") for t in TAGS))
 
 
 @st.cache_resource
-def cargar_test():
+def _test(firma):
     d = np.load(DATOS / "test.npz")
     t = {k: d[k] for k in d.files}
     t["probs"] = t["probs"].astype(np.float32)
     t["pred"] = t["probs"].argmax(-1)
     return t
+
+
+def cargar_test():
+    return _test(huella(DATOS / "test.npz"))
 
 
 @st.cache_resource
@@ -177,8 +190,11 @@ def miniatura(clave):
     return np.array(Image.fromarray(rgb_de(clave)).resize((112, 112), Image.Resampling.LANCZOS))
 
 
+FIRMA_PESOS = "|".join(huella(RAIZ / "pesos" / f"{t}.pt") for t in TAGS)
+
+
 @st.cache_data(max_entries=512)
-def probs_subida(sha):
+def _probs_subida(sha, firma):
     x = M.a_tensor(M.leer(io.BytesIO(subidas()[sha])))
     salida = np.zeros((len(TAGS), 8), np.float32)
     with torch.inference_mode():
@@ -191,6 +207,10 @@ def probs_subida(sha):
 def probs_de(clave):
     origen, ref = clave.split(":", 1)
     return T["probs"][:, int(ref)] if origen == "t" else probs_subida(ref)
+
+
+def probs_subida(sha):
+    return _probs_subida(sha, FIRMA_PESOS)
 
 
 def real_de(clave):
@@ -207,9 +227,13 @@ def codigo_de(clave):
 
 
 @st.cache_data(max_entries=128)
-def mapas_de(tag, clave):
+def _mapas(tag, clave, firma):
     arq, variante = M.VARIANTES[tag]
     return A.mapas(cargar_modelos()[tag], arq, variante, M.a_tensor(rgb_de(clave)))
+
+
+def mapas_de(tag, clave):
+    return _mapas(tag, clave, FIRMA_PESOS)
 
 
 # Estado
