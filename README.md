@@ -6,9 +6,13 @@ Self-Attention y Cross-Attention multiescala), cada uno entrenado con y sin guí
 
 ## Vistas
 
-**Mesa.** Se elige un lote (80 imágenes de demostración, las 2.562 de test o imágenes propias).
-A la izquierda está el recuento del lote según cada modelo, junto a la etiqueta del patólogo
-cuando existe. En el centro, la célula con el mapa de atención de la arquitectura elegida; el
+**Subir imágenes.** Se cargan imágenes propias (una célula por imagen, JPG, PNG, BMP o TIFF) y el
+botón «Procesar imágenes» las pasa por los siete modelos. Al terminar, la app abre la Mesa con ese
+lote y el conteo por clase.
+
+**Mesa.** Se elige un lote (79 imágenes de demostración, las 2.562 de test o las imágenes procesadas).
+A la izquierda está el conteo por clase (consenso de los siete modelos y etiqueta real cuando
+existe) y el recuento de cada modelo. En el centro, la célula con el mapa de atención de la arquitectura elegida; el
 corte deslizable compara la variante original con la guiada. A la derecha, la distribución de
 probabilidad que asigna cada uno de los siete modelos.
 
