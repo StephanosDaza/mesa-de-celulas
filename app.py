@@ -99,6 +99,19 @@ div[data-testid="stMarkdownContainer"] p.nota { color: #8D96A8; font-size: .8rem
 .tabla-conteo .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla-conteo tfoot td { color: #8D96A8; border-bottom: none !important; }
 .tabla-conteo i { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .45rem; }
+.envoltura-modelos { overflow-x: auto; }
+.tabla-modelos { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .9rem; }
+.tabla-modelos th, .tabla-modelos td { border: none !important; padding: .42rem .6rem; }
+.tabla-modelos th { color: #8D96A8; font-weight: 500; text-align: left; line-height: 1.2;
+                    vertical-align: bottom; border-bottom: 1px solid #343D50 !important; }
+.tabla-modelos td { border-bottom: 1px solid #262E3E !important; }
+.tabla-modelos .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-modelos td.real { color: #ECE7DE; font-weight: 600; border-right: 1px solid #343D50 !important; }
+.tabla-modelos td.distinto { color: #F08AA6; font-weight: 600; }
+.tabla-modelos td.cero { color: #59627A; }
+.tabla-modelos tfoot td { color: #8D96A8; border-bottom: none !important; }
+.tabla-modelos tr.aciertos td { color: #B8BFCC; }
+.tabla-modelos i { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .45rem; }
 .tabla-exp { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .tabla-exp th, .tabla-exp td { border-left: none !important; border-right: none !important; }
 .tabla-exp th { text-align: left; font-weight: 500; color: #8D96A8; padding: .4rem .5rem;
@@ -237,18 +250,6 @@ def filtrar(claves, filtro):
     if filtro == "Con algún error":
         return [c for c in claves if real_de(c) is not None and (votos_de(c) != real_de(c)).any()]
     return claves
-
-
-def abrir(lote, clave):
-    visibles = filtrar(claves_lote(lote), ss.filtro)
-    if clave not in visibles:
-        ss.filtro = "Todas"
-        visibles = claves_lote(lote)
-    i = visibles.index(clave)
-    ss.lote = lote
-    ss.pos[lote] = i
-    ss.pagina[lote] = i // POR_PAGINA
-    ss.vista = "Mesa"
 
 
 def mover(paso, total):
@@ -393,6 +394,53 @@ def tabla_conteo(claves):
             'modelos para cada célula.</p>')
 
 
+CORTO_MODELO = {
+    "normal_original": "CNN",
+    "cbam_original": "CBAM",
+    "cbam_guiada_desde_cero": "CBAM<br>guiada",
+    "self_original": "Self-Att.",
+    "self_guiada_desde_cero": "Self-Att.<br>guiada",
+    "atencion_original": "Cross-Att.",
+    "atencion_guiada_desde_cero": "Cross-Att.<br>guiada",
+}
+ORDEN_MODELOS = ["normal_original", "cbam_original", "cbam_guiada_desde_cero", "self_original",
+                 "self_guiada_desde_cero", "atencion_original", "atencion_guiada_desde_cero"]
+
+
+def tabla_modelos(claves):
+    votos = np.stack([probs_de(c) for c in claves]).argmax(-1)
+    cuentas = {t: np.bincount(votos[:, TAGS.index(t)], minlength=8) for t in ORDEN_MODELOS}
+    reales = [real_de(c) for c in claves]
+    real = np.bincount(reales, minlength=8) if all(r is not None for r in reales) else None
+
+    cab = '<th>Clase</th>' + ('<th class="num">Real</th>' if real is not None else "")
+    cab += "".join(f'<th class="num">{CORTO_MODELO[t]}</th>' for t in ORDEN_MODELOS)
+    filas = []
+    for c in range(8):
+        celdas = f'<td>{punto(c)}{M.CLASES_ES[c]}</td>'
+        if real is not None:
+            celdas += f'<td class="num real">{real[c]}</td>'
+        for t in ORDEN_MODELOS:
+            v = cuentas[t][c]
+            if real is not None and v != real[c]:
+                dif = int(v - real[c])
+                celdas += f'<td class="num distinto" title="{dif:+d} frente a la etiqueta real">{v}</td>'
+            else:
+                celdas += f'<td class="num{" cero" if v == 0 else ""}">{v}</td>'
+        filas.append(f"<tr>{celdas}</tr>")
+    n = len(claves)
+    pie = "<td>Total</td>" + (f'<td class="num">{n}</td>' if real is not None else "")
+    pie += "".join(f'<td class="num">{n}</td>' for _ in ORDEN_MODELOS)
+    if real is not None:
+        aciertos = "<td>Aciertos</td><td></td>" + "".join(
+            f'<td class="num">{int((votos[:, TAGS.index(t)] == np.array(reales)).sum())}</td>' for t in ORDEN_MODELOS)
+        pie = f"<tr>{pie}</tr><tr class=\"aciertos\">{aciertos}</tr>"
+    else:
+        pie = f"<tr>{pie}</tr>"
+    return (f'<div class="envoltura-modelos"><table class="tabla-modelos"><thead><tr>{cab}</tr></thead>'
+            f'<tbody>{"".join(filas)}</tbody><tfoot>{pie}</tfoot></table></div>')
+
+
 def imagen_mesa(clave, arq, cabezas, corte, ver_mapa, intensidad):
     rgb = rgb_de(clave)
     if not ver_mapa:
@@ -421,7 +469,7 @@ with izq:
         'atención, cada uno con y sin guía morfológica. Grupo 12, Deep Learning.</p></div>',
         unsafe_allow_html=True)
 with der:
-    st.segmented_control("Vista", ["Subir imágenes", "Mesa", "Espacio", "Experimento"], key="vista",
+    st.segmented_control("Vista", ["Subir imágenes", "Mesa", "Experimento"], key="vista",
                          required=True, label_visibility="collapsed")
 
 st.write("")
@@ -462,9 +510,6 @@ def vista_mesa():
         fig, cuentas, nombres = grafico_recuento(claves)
         st.plotly_chart(fig, config={"displayModeBar": False}, key="recuento")
         st.markdown(leyenda(), unsafe_allow_html=True)
-        with st.expander("Conteo de cada modelo"):
-            tabla = pd.DataFrame(cuentas[::-1], index=nombres[::-1], columns=M.CLASES_CORTO)
-            st.dataframe(tabla, width="stretch")
 
     with col_cel:
         real = real_de(clave)
@@ -548,6 +593,14 @@ def vista_mesa():
             st.button(codigo_de(c), key=f"mini_{ss.lote}_{i}", on_click=ir_a, args=(i,),
                       type="primary" if i == pos else "secondary", width="stretch")
 
+    st.write("")
+    st.markdown('<p class="titulo-col">Conteo por clase en cada modelo</p>'
+                '<p class="nota">Cuántas células del lote asigna cada modelo a cada clase. Cuando el lote tiene '
+                'etiqueta, los valores que no coinciden con la columna Real aparecen resaltados.</p>',
+                unsafe_allow_html=True)
+    st.markdown(tabla_modelos(claves), unsafe_allow_html=True)
+
+
 
 # Vista subir imágenes
 
@@ -613,111 +666,6 @@ def abrir_mis_imagenes():
     ss.filtro = "Todas"
     ss.pos["Mis imágenes"] = 0
     ss.pagina["Mis imágenes"] = 0
-
-
-# Vista espacio
-
-def vista_espacio():
-    a, v, b = st.columns([1.6, 0.9, 1.2], vertical_alignment="bottom")
-    with a:
-        arq = st.segmented_control("Espacio de características de", M.ARQUITECTURAS,
-                                   format_func=M.NOMBRE_ARQ.get, default="self", key="arq_espacio",
-                                   required=True)
-    with v:
-        variante = st.segmented_control("Variante", ["Original", "Guiada"], default="Original",
-                                        key="var_espacio", required=True, disabled=arq == "normal")
-    tag = f"{arq}_original" if arq == "normal" or variante == "Original" else f"{arq}_guiada_desde_cero"
-    with b:
-        color = st.segmented_control("Color", ["Clase real", "Predicción", "Errores"], default="Clase real",
-                                     key="color_espacio", required=True)
-
-    j = TAGS.index(tag)
-    xy = T["coords"][j]
-    real = T["real"].astype(int)
-    pred = T["pred"][j]
-    errores = np.where(pred != real)[0]
-
-    fig = go.Figure()
-    if color == "Errores":
-        bien = np.where(pred == real)[0]
-        fig.add_scattergl(x=xy[bien, 0], y=xy[bien, 1], mode="markers", name="Acierto",
-                          customdata=bien, marker=dict(size=4, color="#5A6377", opacity=0.55),
-                          hovertemplate="T-%{customdata:04d}<extra>acierto</extra>")
-        for c in range(8):
-            idx = errores[pred[errores] == c]
-            if len(idx):
-                fig.add_scattergl(
-                    x=xy[idx, 0], y=xy[idx, 1], mode="markers", name=f"Predijo {M.CLASES_ES[c]}",
-                    customdata=idx, text=[M.CLASES_ES[r] for r in real[idx]],
-                    marker=dict(size=9, color=COLORES[c], symbol="x", line=dict(width=0)),
-                    hovertemplate=f"T-%{{customdata:04d}}<br>Real: %{{text}}<br>Predijo: {M.CLASES_ES[c]}<extra></extra>")
-    else:
-        ref = real if color == "Clase real" else pred
-        for c in range(8):
-            idx = np.where(ref == c)[0]
-            fig.add_scattergl(
-                x=xy[idx, 0], y=xy[idx, 1], mode="markers", name=M.CLASES_ES[c], customdata=idx,
-                text=[M.CLASES_ES[p] for p in pred[idx]] if color == "Clase real" else
-                [M.CLASES_ES[r] for r in real[idx]],
-                marker=dict(size=6, color=COLORES[c], opacity=0.8, line=dict(width=0)),
-                hovertemplate=(f"T-%{{customdata:04d}}<br>Real: {M.CLASES_ES[c]}<br>Predijo: %{{text}}<extra></extra>"
-                               if color == "Clase real" else
-                               f"T-%{{customdata:04d}}<br>Predijo: {M.CLASES_ES[c]}<br>Real: %{{text}}<extra></extra>"))
-        fig.add_scattergl(x=xy[errores, 0], y=xy[errores, 1], mode="markers", name="Error",
-                          customdata=errores, hoverinfo="skip",
-                          marker=dict(size=10, color="rgba(0,0,0,0)", line=dict(width=1.2, color="#F2EEE6")))
-
-    sel = ss.get("sel_espacio")
-    if sel is not None:
-        fig.add_scattergl(x=[xy[sel, 0]], y=[xy[sel, 1]], mode="markers", hoverinfo="skip", showlegend=False,
-                          marker=dict(size=18, color="rgba(0,0,0,0)", line=dict(width=2.5, color="#F08AA6")))
-
-    fig.update_layout(
-        height=640, margin=dict(l=0, r=0, t=8, b=0), dragmode="pan",
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        separators=",.", font=dict(family="Schibsted Grotesk, sans-serif", color="#C9CFDB"),
-        xaxis=dict(visible=False), yaxis=dict(visible=False, scaleanchor="x"),
-        legend=dict(orientation="h", y=-0.02, x=0, font=dict(size=12), itemclick="toggle"),
-        hoverlabel=dict(bgcolor="#242B3A", font_family="Schibsted Grotesk"),
-    )
-
-    graf, panel = st.columns([2.2, 1], gap="large")
-    with graf:
-        evento = st.plotly_chart(fig, key=f"umap_{tag}_{color}", on_select="rerun", selection_mode="points",
-                                 config={"displayModeBar": False, "scrollZoom": True})
-        puntos = (evento or {}).get("selection", {}).get("points", []) if evento else []
-        if puntos:
-            dato = puntos[0].get("customdata")
-            nuevo = int(dato[0] if isinstance(dato, (list, tuple)) else dato)
-            if nuevo != ss.get("sel_espacio"):
-                ss.sel_espacio = nuevo
-                st.rerun()
-
-    with panel:
-        acc = (pred == real).mean()
-        st.markdown(
-            f'<p class="titulo-col">{ETIQUETA[tag]}</p>'
-            f'<p class="nota">Cada punto es una de las {miles(N_TEST)} imágenes de test, ubicada con UMAP a partir '
-            f'del vector de 64 valores que el modelo entrega a su capa final. Si dos células quedan cerca, '
-            f'el modelo las ve parecidas. Acierta en el {pct(acc)} y se equivoca en {len(errores)}.</p>'
-            , unsafe_allow_html=True)
-        sel = ss.get("sel_espacio")
-        if sel is None:
-            st.markdown('<p class="nota">Haz clic en un punto para ver la célula. Arrastra para moverte y '
-                        'usa la rueda del ratón para acercarte.</p>', unsafe_allow_html=True)
-        else:
-            clave = f"t:{sel}"
-            im, bt = st.columns([1.3, 1], vertical_alignment="bottom")
-            im.image(rgb_de(clave), width="stretch")
-            bt.markdown(f'<div class="ficha"><span class="codigo">{codigo_de(clave)}</span></div>',
-                        unsafe_allow_html=True)
-            bt.button("Abrir en la mesa", type="primary", on_click=abrir, args=("Test completo", clave),
-                      width="stretch")
-            st.markdown(jurado_html(clave), unsafe_allow_html=True)
-
-    st.markdown('<p class="nota">El granulocito inmaduro está en casi todos los errores: se confunde sobre '
-                'todo con el neutrófilo y, en menor medida, con el basófilo y el monocito. Cambia de modelo '
-                'para ver cómo cada uno separa esas nubes.</p>', unsafe_allow_html=True)
 
 
 # Vista experimento
@@ -825,7 +773,5 @@ if ss.vista == "Subir imágenes":
     vista_subir()
 elif ss.vista == "Mesa":
     vista_mesa()
-elif ss.vista == "Espacio":
-    vista_espacio()
 else:
     vista_experimento()

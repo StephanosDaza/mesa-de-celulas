@@ -16,9 +16,6 @@ existe) y el recuento de cada modelo. En el centro, la célula con el mapa de at
 corte deslizable compara la variante original con la guiada. A la derecha, la distribución de
 probabilidad que asigna cada uno de los siete modelos.
 
-**Espacio.** UMAP de los vectores de 64 dimensiones que cada modelo entrega a su capa final,
-para todo el conjunto de test. Un clic en un punto muestra la célula y permite abrirla en la mesa.
-
 **Experimento.** Accuracy y F1 macro en test, errores corregidos y nuevos al agregar la guía,
 y el cambio de F1 por clase.
 
