@@ -92,6 +92,13 @@ div[data-testid="stMarkdownContainer"] p.nota { color: #8D96A8; font-size: .8rem
 .leyenda i { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .3rem;
              vertical-align: -1px; }
 
+.tabla-conteo { width: 100%; border-collapse: collapse; font-size: .9rem; margin: .2rem 0 .1rem; }
+.tabla-conteo th, .tabla-conteo td { border: none !important; padding: .32rem .45rem; }
+.tabla-conteo th { color: #8D96A8; font-weight: 500; text-align: left; border-bottom: 1px solid #343D50 !important; }
+.tabla-conteo td { border-bottom: 1px solid #262E3E !important; }
+.tabla-conteo .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-conteo tfoot td { color: #8D96A8; border-bottom: none !important; }
+.tabla-conteo i { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .45rem; }
 .tabla-exp { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .tabla-exp th, .tabla-exp td { border-left: none !important; border-right: none !important; }
 .tabla-exp th { text-align: left; font-weight: 500; color: #8D96A8; padding: .4rem .5rem;
@@ -202,6 +209,15 @@ ss.setdefault("nombres", {})
 ss.setdefault("mis_claves", [])
 ss.setdefault("filtro", "Todas")
 
+if "_ir_a" in ss:
+    destino = ss.pop("_ir_a")
+    ss.vista = destino["vista"]
+    if "lote" in destino:
+        ss.lote = destino["lote"]
+        ss.filtro = "Todas"
+        ss.pos[destino["lote"]] = 0
+        ss.pagina[destino["lote"]] = 0
+
 
 def claves_lote(lote):
     if lote == "Demostración":
@@ -248,11 +264,8 @@ def cambiar_pagina(paso, total_paginas):
     ss.pagina[ss.lote] = int(np.clip(ss.pagina[ss.lote] + paso, 0, total_paginas - 1))
 
 
-def vaciar():
-    ss.mis_claves = []
-    ss.pos["Mis imágenes"] = 0
-    ss.pagina["Mis imágenes"] = 0
-    ss.subidor = ss.get("subidor", 0) + 1
+def ir_a_subir():
+    ss.vista = "Subir imágenes"
 
 
 def al_cambiar_filtro():
@@ -355,6 +368,31 @@ def grafico_recuento(claves):
     return fig, cuentas, nombres
 
 
+def consenso(p):
+    votos = np.bincount(p.argmax(-1), minlength=8).astype(float)
+    return int(np.argmax(votos + 1e-3 * p.mean(0)))
+
+
+def tabla_conteo(claves):
+    cons = np.bincount([consenso(probs_de(c)) for c in claves], minlength=8)
+    reales = [real_de(c) for c in claves]
+    con_real = all(r is not None for r in reales)
+    real = np.bincount(reales, minlength=8) if con_real else None
+    filas = []
+    for c in range(8):
+        if cons[c] == 0 and (real is None or real[c] == 0):
+            continue
+        celda_real = f'<td class="num">{real[c]}</td>' if con_real else ""
+        filas.append(f'<tr><td>{punto(c)}{M.CLASES_ES[c]}</td><td class="num"><b>{cons[c]}</b></td>{celda_real}</tr>')
+    cab_real = '<th class="num">Real</th>' if con_real else ""
+    total_real = f'<td class="num">{len(claves)}</td>' if con_real else ""
+    return ('<table class="tabla-conteo"><thead><tr><th>Clase</th><th class="num">Consenso</th>'
+            f'{cab_real}</tr></thead><tbody>{"".join(filas)}</tbody>'
+            f'<tfoot><tr><td>Total</td><td class="num">{len(claves)}</td>{total_real}</tr></tfoot></table>'
+            '<p class="nota" style="margin-top:.4rem">Consenso: la clase que elige la mayoría de los 7 '
+            'modelos para cada célula.</p>')
+
+
 def imagen_mesa(clave, arq, cabezas, corte, ver_mapa, intensidad):
     rgb = rgb_de(clave)
     if not ver_mapa:
@@ -383,7 +421,7 @@ with izq:
         'atención, cada uno con y sin guía morfológica. Grupo 12, Deep Learning.</p></div>',
         unsafe_allow_html=True)
 with der:
-    st.segmented_control("Vista", ["Mesa", "Espacio", "Experimento"], key="vista",
+    st.segmented_control("Vista", ["Subir imágenes", "Mesa", "Espacio", "Experimento"], key="vista",
                          required=True, label_visibility="collapsed")
 
 st.write("")
@@ -392,35 +430,19 @@ st.write("")
 # Vista mesa
 
 def vista_mesa():
-    a, b, c = st.columns([1.15, 1.6, 1.2], vertical_alignment="bottom")
+    a, b, _ = st.columns([1.15, 1.6, 1.2], vertical_alignment="bottom")
     with a:
         st.segmented_control("Lote", ["Demostración", "Test completo", "Mis imágenes"], key="lote",
                              required=True, on_change=al_cambiar_filtro)
     with b:
         st.segmented_control("Mostrar", ["Todas", "Con desacuerdo", "Con algún error"], key="filtro",
                              required=True, on_change=al_cambiar_filtro)
-    with c:
-        if ss.lote == "Mis imágenes":
-            caja = st.popover("Subir imágenes", width="stretch")
-            archivos = caja.file_uploader("Imágenes de una sola célula",
-                                          type=["jpg", "jpeg", "png", "bmp", "tif", "tiff"],
-                                          accept_multiple_files=True, key=f"subidor_{ss.get('subidor', 0)}")
-            if ss.mis_claves:
-                caja.button("Quitar todas del lote", on_click=vaciar, width="stretch")
-            for f in archivos or []:
-                datos = f.getvalue()
-                sha = hashlib.sha1(datos).hexdigest()[:16]
-                subidas()[sha] = datos
-                ss.nombres[sha] = Path(f.name).stem
-                if f"s:{sha}" not in ss.mis_claves:
-                    ss.mis_claves.append(f"s:{sha}")
-
     claves = filtrar(claves_lote(ss.lote), ss.filtro)
     if not claves:
         if ss.lote == "Mis imágenes" and not ss.mis_claves:
-            st.info("Sube una o varias imágenes con una sola célula centrada, como las que entrega el "
-                    "analizador CellaVision. Una foto del frotis completo no sirve: los modelos se "
-                    "entrenaron con recortes de una célula.")
+            st.info("Todavía no has subido imágenes. Cárgalas en la pestaña «Subir imágenes» y dale "
+                    "«Procesar imágenes»; al terminar vuelves aquí con el conteo.")
+            st.button("Ir a Subir imágenes", type="primary", on_click=ir_a_subir)
         else:
             st.info("Ninguna imagen de este lote cumple el filtro. Cambia a «Todas».")
         return
@@ -436,10 +458,11 @@ def vista_mesa():
                     f'<p class="nota">{miles(len(claves))} células. Cada barra es la fórmula que entrega '
                     'un modelo; la primera, cuando existe, es la del patólogo.</p>',
                     unsafe_allow_html=True)
+        st.markdown(tabla_conteo(claves), unsafe_allow_html=True)
         fig, cuentas, nombres = grafico_recuento(claves)
         st.plotly_chart(fig, config={"displayModeBar": False}, key="recuento")
         st.markdown(leyenda(), unsafe_allow_html=True)
-        with st.expander("Ver conteos"):
+        with st.expander("Conteo de cada modelo"):
             tabla = pd.DataFrame(cuentas[::-1], index=nombres[::-1], columns=M.CLASES_CORTO)
             st.dataframe(tabla, width="stretch")
 
@@ -524,6 +547,72 @@ def vista_mesa():
             st.markdown(firma(votos_de(c)), unsafe_allow_html=True)
             st.button(codigo_de(c), key=f"mini_{ss.lote}_{i}", on_click=ir_a, args=(i,),
                       type="primary" if i == pos else "secondary", width="stretch")
+
+
+# Vista subir imágenes
+
+def vista_subir():
+    izq, der = st.columns([1.5, 1], gap="large")
+    with izq:
+        st.markdown('<p class="titulo-col">Sube tus imágenes</p>'
+                    '<p class="nota">Cada imagen debe tener una sola célula centrada, como las que entrega el '
+                    'analizador CellaVision. Una foto del frotis completo no sirve: los modelos se entrenaron '
+                    'con recortes de una célula. Formatos JPG, PNG, BMP o TIFF.</p>', unsafe_allow_html=True)
+        archivos = st.file_uploader("Imágenes", type=["jpg", "jpeg", "png", "bmp", "tif", "tiff"],
+                                    accept_multiple_files=True, label_visibility="collapsed",
+                                    key=f"subidor_{ss.get('subidor', 0)}")
+        archivos = archivos or []
+        n = len(archivos)
+        texto = ("Ninguna imagen seleccionada." if n == 0 else
+                 f"{n} imagen seleccionada." if n == 1 else f"{n} imágenes seleccionadas.")
+        st.markdown(f'<p class="nota" style="margin:.3rem 0 .6rem">{texto}</p>', unsafe_allow_html=True)
+        procesar = st.button("Procesar imágenes", type="primary", disabled=n == 0)
+
+        if procesar:
+            barra = st.progress(0.0, text="Preparando…")
+            nuevas = []
+            for k, f in enumerate(archivos):
+                barra.progress(k / n, text=f"Clasificando {k + 1} de {n}: {f.name}")
+                datos = f.getvalue()
+                sha = hashlib.sha1(datos).hexdigest()[:16]
+                subidas()[sha] = datos
+                ss.nombres[sha] = Path(f.name).stem
+                try:
+                    probs_subida(sha)
+                except Exception:
+                    st.warning(f"No se pudo leer {f.name}; se dejó por fuera.")
+                    continue
+                if f"s:{sha}" not in nuevas:
+                    nuevas.append(f"s:{sha}")
+            barra.progress(1.0, text="Listo")
+            if nuevas:
+                ss.mis_claves = nuevas
+                ss.subidor = ss.get("subidor", 0) + 1
+                ss["_ir_a"] = {"vista": "Mesa", "lote": "Mis imágenes"}
+                st.rerun()
+
+    with der:
+        if archivos:
+            st.markdown('<p class="titulo-col">Vista previa</p>', unsafe_allow_html=True)
+            columnas = st.columns(4, gap="small")
+            for k, f in enumerate(archivos[:16]):
+                with Image.open(f) as im:
+                    columnas[k % 4].image(im.convert("RGB").resize((112, 112)), caption=Path(f.name).stem[:12],
+                                          width="stretch")
+            if n > 16:
+                st.markdown(f'<p class="nota">y {n - 16} más.</p>', unsafe_allow_html=True)
+        elif ss.mis_claves:
+            st.markdown(f'<p class="nota">Ya hay {len(ss.mis_claves)} imágenes procesadas en el lote «Mis '
+                        'imágenes». Si procesas otras, las reemplazan.</p>', unsafe_allow_html=True)
+            st.button("Ver en la Mesa", on_click=abrir_mis_imagenes)
+
+
+def abrir_mis_imagenes():
+    ss.vista = "Mesa"
+    ss.lote = "Mis imágenes"
+    ss.filtro = "Todas"
+    ss.pos["Mis imágenes"] = 0
+    ss.pagina["Mis imágenes"] = 0
 
 
 # Vista espacio
@@ -732,7 +821,9 @@ def vista_experimento():
             unsafe_allow_html=True)
 
 
-if ss.vista == "Mesa":
+if ss.vista == "Subir imágenes":
+    vista_subir()
+elif ss.vista == "Mesa":
     vista_mesa()
 elif ss.vista == "Espacio":
     vista_espacio()
