@@ -24,13 +24,13 @@ CLASES_CORTO = ["BAS", "EOS", "ERB", "IG", "LIN", "MON", "NEU", "PLT"]
 ARQUITECTURAS = ["normal", "cbam", "self", "atencion"]
 NOMBRE_ARQ = {"normal": "CNN", "cbam": "CBAM", "self": "Self-Attention", "atencion": "Cross-Attention"}
 VARIANTES = {
-    "normal_original": ("normal", "original"),
-    "cbam_original": ("cbam", "original"),
-    "self_original": ("self", "original"),
-    "atencion_original": ("atencion", "original"),
-    "cbam_guiada_desde_cero": ("cbam", "guiada"),
-    "self_guiada_desde_cero": ("self", "guiada"),
-    "atencion_guiada_desde_cero": ("atencion", "guiada"),
+    "normal_sin_guia": ("normal", "sin_guia"),
+    "cbam_sin_guia": ("cbam", "sin_guia"),
+    "self_sin_guia": ("self", "sin_guia"),
+    "atencion_sin_guia": ("atencion", "sin_guia"),
+    "cbam_guiada": ("cbam", "guiada"),
+    "self_guiada": ("self", "guiada"),
+    "atencion_guiada": ("atencion", "guiada"),
 }
 
 

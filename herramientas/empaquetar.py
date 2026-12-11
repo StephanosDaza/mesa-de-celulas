@@ -1,36 +1,23 @@
-"""UMAP, lote de demostración y archivos que lee la app.
+"""Lote de demostración y archivos que lee la app.
 
-Uso: python empaquetar.py <carpeta_app> <carpeta_dataset> <carpeta_tablas_equipo> <inferencia.npz>
-Requiere umap-learn, además de lo de requirements.txt.
+Uso: python empaquetar.py <carpeta_app> <carpeta_dataset> <carpeta_tablas_corrida> <inferencia.npz>
 """
 import shutil
 import sys
 from pathlib import Path
 
 import numpy as np
-import umap
 
 APP = Path(sys.argv[1])
 DATASET = Path(sys.argv[2])
 TABLAS = Path(sys.argv[3])
 INFERENCIA = Path(sys.argv[4])
-sys.path.insert(0, str(APP))
-import modelos as M  # noqa: E402
 
 d = np.load(INFERENCIA, allow_pickle=True)
-probs, vecs, tags = d["probs"], d["vecs"], list(d["tags"])
-rutas, real = d["path"], d["real"]
+probs, tags, rutas, y = d["probs"], d["tags"], d["path"], d["real"].astype(int)
 
-coords = np.zeros((len(tags), len(rutas), 2), np.float32)
-for t, tag in enumerate(tags):
-    red = umap.UMAP(n_neighbors=25, min_dist=0.12, random_state=7)
-    c = red.fit_transform(vecs[t])
-    coords[t] = (c - c.mean(0)) / c.std(0)
-    print("umap", tag, flush=True)
-
-# Lote de demostración: 9 por clase más los casos donde los modelos discrepan
+# 7 por clase en las que los modelos coinciden y 3 en las que no
 rng = np.random.default_rng(12)
-y = np.array([M.CLASES.index(r) for r in real])
 pred = probs.argmax(-1)
 distintas = np.array([len(set(pred[:, i])) for i in range(len(rutas))])
 demo = []
@@ -44,16 +31,24 @@ print("lote demo:", len(demo), "con desacuerdo:", int((distintas[demo] > 1).sum(
 
 destino = APP / "datos"
 (destino / "imagenes").mkdir(parents=True, exist_ok=True)
-nuevas = []
+archivos = []
 for r in rutas:
     nombre = Path(r).name
-    shutil.copy(DATASET / r, destino / "imagenes" / nombre)
-    nuevas.append(nombre)
+    if not (destino / "imagenes" / nombre).exists():
+        shutil.copy(DATASET / r, destino / "imagenes" / nombre)
+    archivos.append(nombre)
 
-np.savez_compressed(destino / "test.npz",
-                    probs=probs.astype(np.float16), coords=coords, tags=np.array(tags),
-                    archivo=np.array(nuevas), real=y.astype(np.int8), demo=demo)
+import pandas as pd  # noqa: E402
 
-for f in ["resumen_errores_siete_modelos.csv", "resumen_comparacion_errores.csv"]:
+particion = pd.read_csv(TABLAS / "particion_utilizada.csv").set_index("path")
+ids = particion.loc[rutas, "id"].values
+corrida = np.stack([pd.read_csv(TABLAS / f"predicciones_{t}.csv").set_index("id").loc[ids, "pred"].values
+                    for t in tags]).astype(np.int8)
+print("diferencias con la corrida:", int((corrida != pred).sum()))
+
+np.savez_compressed(destino / "test.npz", probs=probs.astype(np.float16), tags=tags,
+                    archivo=np.array(archivos), real=y.astype(np.int8), demo=demo, pred_corrida=corrida)
+
+for f in ["efecto_guia_f1.csv", "atencion_validacion.csv"]:
     shutil.copy(TABLAS / f, destino / f)
 print("listo")

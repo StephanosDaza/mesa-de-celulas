@@ -1,0 +1,15 @@
+modelo,region,guiada,n,masa_pct,uniforme_pct,ganancia_pp
+CNN + CBAM,Célula,False,29,7.73715,7.521952,0.21519928
+CNN + CBAM,Célula,True,29,40.37768,7.521952,32.855736
+CNN + Cross-Attention,Citoplasma,False,22,42.907036,3.5765636,39.33047
+CNN + Cross-Attention,Citoplasma,True,22,46.65241,3.5765636,43.07585
+CNN + Cross-Attention,Contorno,False,29,4.7196264,1.0714667,3.6481597
+CNN + Cross-Attention,Contorno,True,29,10.436643,1.0714667,9.365176
+CNN + Cross-Attention,Núcleo,False,17,39.93948,4.4462147,35.493267
+CNN + Cross-Attention,Núcleo,True,17,50.299377,4.4462147,45.853165
+CNN + Self-Attention,Citoplasma,False,22,21.775885,3.5765636,18.19932
+CNN + Self-Attention,Citoplasma,True,22,32.41009,3.5765636,28.833527
+CNN + Self-Attention,Contorno,False,29,3.223888,1.0714667,2.1524215
+CNN + Self-Attention,Contorno,True,29,15.932162,1.0714667,14.860696
+CNN + Self-Attention,Núcleo,False,17,26.490862,4.4462147,22.04465
+CNN + Self-Attention,Núcleo,True,17,43.023895,4.4462147,38.57768

@@ -1,8 +1,0 @@
-modelo,tag,total,aciertos,errores,accuracy,accuracy_pct
-CBAM guiada desde cero,cbam_guiada_desde_cero,2562,2438,124,0.9516003122560499,95.160031225605
-CBAM original,cbam_original,2562,2476,86,0.9664324746291959,96.64324746291959
-CNN original,normal_original,2562,2475,87,0.9660421545667447,96.60421545667447
-Cross-Attention guiada desde cero,atencion_guiada_desde_cero,2562,2478,84,0.9672131147540983,96.72131147540983
-Cross-Attention original,atencion_original,2562,2495,67,0.9738485558157689,97.38485558157689
-Self-Attention guiada desde cero,self_guiada_desde_cero,2562,2497,65,0.9746291959406713,97.46291959406713
-Self-Attention original,self_original,2562,2512,50,0.9804839968774395,98.04839968774395

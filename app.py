@@ -19,19 +19,19 @@ DATOS = RAIZ / "datos"
 COLORES = ["#A08CF5", "#F2A65A", "#EB6E6E", "#E3CF55", "#5CC6E6", "#7CCF8A", "#5D8EEA", "#B7AE9E"]
 TAGS = list(M.VARIANTES)
 ETIQUETA = {
-    "normal_original": "CNN",
-    "cbam_original": "CBAM",
-    "self_original": "Self-Attention",
-    "atencion_original": "Cross-Attention",
-    "cbam_guiada_desde_cero": "CBAM guiada",
-    "self_guiada_desde_cero": "Self-Attention guiada",
-    "atencion_guiada_desde_cero": "Cross-Attention guiada",
+    "normal_sin_guia": "CNN",
+    "cbam_sin_guia": "CBAM",
+    "self_sin_guia": "Self-Attention",
+    "atencion_sin_guia": "Cross-Attention",
+    "cbam_guiada": "CBAM guiada",
+    "self_guiada": "Self-Attention guiada",
+    "atencion_guiada": "Cross-Attention guiada",
 }
 GRUPOS = [
-    ("normal", ["normal_original"]),
-    ("cbam", ["cbam_original", "cbam_guiada_desde_cero"]),
-    ("self", ["self_original", "self_guiada_desde_cero"]),
-    ("atencion", ["atencion_original", "atencion_guiada_desde_cero"]),
+    ("normal", ["normal_sin_guia"]),
+    ("cbam", ["cbam_sin_guia", "cbam_guiada"]),
+    ("self", ["self_sin_guia", "self_guiada"]),
+    ("atencion", ["atencion_sin_guia", "atencion_guiada"]),
 ]
 POR_PAGINA = 12
 
@@ -74,7 +74,7 @@ div[data-testid="stMarkdownContainer"] p.nota { color: #8D96A8; font-size: .8rem
 .grupo { padding: .55rem 0 .65rem; border-top: 1px solid #2E3647; }
 .grupo:first-child { border-top: none; padding-top: .1rem; }
 .grupo .arq { font-weight: 600; font-size: .92rem; margin-bottom: .3rem; }
-.voto { display: grid; grid-template-columns: 4.4rem 1fr 9.6rem; align-items: center; gap: .55rem;
+.voto { display: grid; grid-template-columns: 4.6rem 1fr 9.6rem; align-items: center; gap: .55rem;
         margin: .22rem 0; font-size: .82rem; }
 .voto .var { color: #8D96A8; }
 .franja { display: flex; height: .62rem; border-radius: 3px; overflow: hidden; background: #2A3142; }
@@ -119,6 +119,7 @@ div[data-testid="stMarkdownContainer"] p.nota { color: #8D96A8; font-size: .8rem
 .tabla-exp td { padding: .45rem .5rem; border-bottom: 1px solid #262E3E; }
 .tabla-exp td.num { text-align: right; }
 .tabla-exp tr.mejor td { color: #F7D7E0; font-weight: 600; }
+.tabla-exp td.sube { color: #9FDDAA; }
 
 div[data-testid="stImage"] img { border-radius: 4px; }
 div[data-testid="stSliderThumbValue"], div[data-testid="stSliderTickBarMin"],
@@ -151,8 +152,8 @@ def subidas():
 
 @st.cache_data
 def tablas_equipo():
-    return (pd.read_csv(DATOS / "resumen_errores_siete_modelos.csv"),
-            pd.read_csv(DATOS / "resumen_comparacion_errores.csv"))
+    return (pd.read_csv(DATOS / "efecto_guia_f1.csv"),
+            pd.read_csv(DATOS / "atencion_validacion.csv"))
 
 
 T = cargar_test()
@@ -315,7 +316,7 @@ def jurado_html(clave):
             j = TAGS.index(tag)
             c = int(p[j].argmax())
             falla = real is not None and c != real
-            variante = "guiada" if "guiada" in tag else ("" if arq == "normal" else "original")
+            variante = "guiada" if "guiada" in tag else ("" if arq == "normal" else "sin guía")
             marca = " ✕" if falla else ""
             filas.append(
                 f'<div class="voto"><span class="var">{variante}</span>{franja(p[j])}'
@@ -340,8 +341,8 @@ def jurado_html(clave):
 def grafico_recuento(claves):
     probs = np.stack([probs_de(c) for c in claves])
     votos = probs.argmax(-1)
-    orden = ["normal_original", "cbam_original", "cbam_guiada_desde_cero", "self_original",
-             "self_guiada_desde_cero", "atencion_original", "atencion_guiada_desde_cero"]
+    orden = ["normal_sin_guia", "cbam_sin_guia", "cbam_guiada", "self_sin_guia",
+             "self_guiada", "atencion_sin_guia", "atencion_guiada"]
     filas = [(ETIQUETA[t], np.bincount(votos[:, TAGS.index(t)], minlength=8)) for t in orden]
     reales = [real_de(c) for c in claves]
     if all(r is not None for r in reales):
@@ -395,16 +396,16 @@ def tabla_conteo(claves):
 
 
 CORTO_MODELO = {
-    "normal_original": "CNN",
-    "cbam_original": "CBAM",
-    "cbam_guiada_desde_cero": "CBAM<br>guiada",
-    "self_original": "Self-Att.",
-    "self_guiada_desde_cero": "Self-Att.<br>guiada",
-    "atencion_original": "Cross-Att.",
-    "atencion_guiada_desde_cero": "Cross-Att.<br>guiada",
+    "normal_sin_guia": "CNN",
+    "cbam_sin_guia": "CBAM",
+    "cbam_guiada": "CBAM<br>guiada",
+    "self_sin_guia": "Self-Att.",
+    "self_guiada": "Self-Att.<br>guiada",
+    "atencion_sin_guia": "Cross-Att.",
+    "atencion_guiada": "Cross-Att.<br>guiada",
 }
-ORDEN_MODELOS = ["normal_original", "cbam_original", "cbam_guiada_desde_cero", "self_original",
-                 "self_guiada_desde_cero", "atencion_original", "atencion_guiada_desde_cero"]
+ORDEN_MODELOS = ["normal_sin_guia", "cbam_sin_guia", "cbam_guiada", "self_sin_guia",
+                 "self_guiada", "atencion_sin_guia", "atencion_guiada"]
 
 
 def tabla_modelos(claves):
@@ -454,9 +455,9 @@ def imagen_mesa(clave, arq, cabezas, corte, ver_mapa, intensidad):
         return A.superponer(rgb, np.mean(norm, 0), intensidad)
 
     if arq == "normal":
-        return compuesto("normal_original")
+        return compuesto("normal_sin_guia")
     sufijo = {"cbam": "cbam", "self": "self", "atencion": "atencion"}[arq]
-    return A.dividir(compuesto(f"{sufijo}_original"), compuesto(f"{sufijo}_guiada_desde_cero"), corte)
+    return A.dividir(compuesto(f"{sufijo}_sin_guia"), compuesto(f"{sufijo}_guiada"), corte)
 
 
 # Cabecera
@@ -526,14 +527,14 @@ def vista_mesa():
             cabezas = st.pills("Cabezas", A.CABEZAS_GUIADAS, selection_mode="multi",
                                default=["Núcleo", "Citoplasma", "Contorno"], key=f"cabezas_{arq}",
                                help="En la variante guiada, las cabezas 1, 2 y 3 se supervisaron hacia "
-                                    "núcleo, citoplasma y contorno. En la original son las mismas "
+                                    "núcleo, citoplasma y contorno. En la variante sin guía son las mismas "
                                     "cabezas, pero aprendieron sin guía.")
         corte, intensidad, ver_mapa = 0.5, 0.65, True
         espacio_img = st.empty()
         if arq != "normal":
-            st.markdown('<div class="rotulos"><span>Original</span><span>Guiada</span></div>',
+            st.markdown('<div class="rotulos"><span>Sin guía</span><span>Guiada</span></div>',
                         unsafe_allow_html=True)
-            corte = st.slider("Corte original / guiada", 0.0, 1.0, 0.5, 0.01, label_visibility="collapsed",
+            corte = st.slider("Corte sin guía / guiada", 0.0, 1.0, 0.5, 0.01, label_visibility="collapsed",
                               key="corte", width=450)
         else:
             st.markdown('<p class="nota">La CNN no tiene un módulo de atención. El mapa es Grad-CAM '
@@ -670,7 +671,7 @@ def abrir_mis_imagenes():
 
 # Vista experimento
 
-def f1_macro(real, pred):
+def f1_por_clase(real, pred):
     f1 = []
     for c in range(8):
         tp = ((pred == c) & (real == c)).sum()
@@ -679,21 +680,30 @@ def f1_macro(real, pred):
     return np.array(f1)
 
 
+ARQ_EQUIPO = {"cbam": "CNN + CBAM", "self": "CNN + Self-Attention", "atencion": "CNN + Cross-Attention"}
+CAPA = dict(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", separators=",.",
+            font=dict(family="Schibsted Grotesk, sans-serif", color="#C9CFDB"),
+            hoverlabel=dict(bgcolor="#242B3A", font_family="Schibsted Grotesk"))
+
+
+def coma(x, dec=2, signo=False):
+    return (f"{x:+.{dec}f}" if signo else f"{x:.{dec}f}").replace(".", ",")
+
+
 def vista_experimento():
     real = T["real"].astype(int)
     filas = []
-    for j, tag in enumerate(TAGS):
-        pred = T["pred"][j]
-        f1 = f1_macro(real, pred)
+    for tag in ORDEN_MODELOS:
+        pred = T["pred_corrida"][TAGS.index(tag)]
+        f1 = f1_por_clase(real, pred)
         filas.append(dict(tag=tag, modelo=ETIQUETA[tag], acc=(pred == real).mean(), f1=f1.mean(),
                           errores=int((pred != real).sum()), f1_clase=f1))
-    df = pd.DataFrame(filas)
-    orden = ["normal_original", "cbam_original", "cbam_guiada_desde_cero", "self_original",
-             "self_guiada_desde_cero", "atencion_original", "atencion_guiada_desde_cero"]
-    df = df.set_index("tag").loc[orden]
+    df = pd.DataFrame(filas).set_index("tag")
     mejor = df.f1.idxmax()
+    efecto, concentracion = tablas_equipo()
+    efecto = efecto.set_index("arquitectura")
 
-    izq, der = st.columns([1.05, 1], gap="large")
+    izq, der = st.columns([1, 1], gap="large")
     with izq:
         st.markdown('<p class="titulo-col">Desempeño en test</p>'
                     '<p class="nota">2.562 imágenes que ningún modelo vio durante el entrenamiento. '
@@ -706,67 +716,121 @@ def vista_experimento():
         st.markdown('<table class="tabla-exp"><thead><tr><th>Modelo</th><th style="text-align:right">'
                     'Accuracy</th><th style="text-align:right">F1 macro</th><th style="text-align:right">'
                     f'Errores</th></tr></thead><tbody>{cuerpo}</tbody></table>', unsafe_allow_html=True)
-        st.markdown('<p class="nota" style="margin-top:.5rem">Valores recalculados en CPU con precisión '
-                    'completa. Coinciden imagen por imagen con los del equipo, salvo una imagen en '
-                    'Self-Attention guiada, que en GPU con precisión mixta daba 97,46 %.</p>',
+        difieren = int((T["pred_corrida"] != T["pred"]).sum())
+        st.markdown('<p class="nota" style="margin-top:.5rem">Predicciones de la corrida final del notebook. '
+                    f'La app, que clasifica en CPU, coincide con ellas en todas menos {difieren} de las '
+                    f'{miles(T["pred"].size)} predicciones, por la precisión mixta usada en GPU.</p>',
                     unsafe_allow_html=True)
 
         st.write("")
-        _, cambios = tablas_equipo()
-        cambios = cambios.set_index("arquitectura").loc[["cbam", "self", "atencion"]]
         st.markdown('<p class="titulo-col">Qué pasó al agregar la guía</p>'
-                    '<p class="nota">Imágenes que la variante original fallaba y la guiada acierta '
+                    '<p class="nota">Imágenes que la variante sin guía fallaba y la guiada acierta '
                     '(corregidas), y al revés (nuevos errores).</p>', unsafe_allow_html=True)
-        nombres = [M.NOMBRE_ARQ[a] for a in cambios.index]
+        nombres, corregidas, nuevos, persisten = [], [], [], []
+        for arq in ["cbam", "self", "atencion"]:
+            base = T["pred_corrida"][TAGS.index(f"{arq}_sin_guia")] == real
+            guia = T["pred_corrida"][TAGS.index(f"{arq}_guiada")] == real
+            nombres.append(M.NOMBRE_ARQ[arq])
+            corregidas.append(int((~base & guia).sum()))
+            nuevos.append(int((base & ~guia).sum()))
+            persisten.append(int((~base & ~guia).sum()))
         fig = go.Figure()
-        fig.add_bar(y=nombres, x=-cambios.error_nuevo, orientation="h", name="Nuevos errores",
-                    marker_color="#F08AA6", customdata=cambios.error_nuevo,
+        fig.add_bar(y=nombres, x=[-v for v in nuevos], orientation="h", name="Nuevos errores",
+                    marker_color="#F08AA6", customdata=nuevos,
                     hovertemplate="%{y}: %{customdata} nuevos errores<extra></extra>")
-        fig.add_bar(y=nombres, x=cambios.error_corregido, orientation="h", name="Corregidas",
+        fig.add_bar(y=nombres, x=corregidas, orientation="h", name="Corregidas",
                     marker_color="#7CCF8A", hovertemplate="%{y}: %{x} corregidas<extra></extra>")
-        fig.add_scatter(y=nombres, x=[0] * 3, mode="markers", showlegend=False, hoverinfo="skip",
-                        marker=dict(size=1, color="rgba(0,0,0,0)"))
-        tope = int(cambios[["error_nuevo", "error_corregido"]].values.max()) + 10
+        tope = max(nuevos + corregidas) + 8
+        marcas = list(range(0, tope, 20))
         fig.update_layout(
-            barmode="relative", height=210, bargap=0.4, margin=dict(l=0, r=0, t=4, b=0),
-            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-            separators=",.", font=dict(family="Schibsted Grotesk, sans-serif", color="#C9CFDB"),
-            xaxis=dict(range=[-tope, tope], tickvals=[-60, -40, -20, 0, 20, 40, 60],
-                       ticktext=["60", "40", "20", "0", "20", "40", "60"], showgrid=False, zeroline=True,
-                       zerolinecolor="#4A5468"),
-            yaxis=dict(autorange="reversed"), legend=dict(orientation="h", y=-0.2),
-            hoverlabel=dict(bgcolor="#242B3A"))
+            barmode="relative", height=210, bargap=0.4, margin=dict(l=0, r=0, t=4, b=0), **CAPA,
+            xaxis=dict(range=[-tope, tope], tickvals=[-m for m in marcas[:0:-1]] + marcas,
+                       ticktext=[str(m) for m in marcas[:0:-1]] + [str(m) for m in marcas],
+                       showgrid=False, zeroline=True, zerolinecolor="#4A5468"),
+            yaxis=dict(autorange="reversed"), legend=dict(orientation="h", y=-0.2))
         st.plotly_chart(fig, config={"displayModeBar": False}, key="cambios")
-        persisten = ", ".join(f"{M.NOMBRE_ARQ[a]} {int(v)}" for a, v in cambios.error_persistente.items())
-        st.markdown(f'<p class="nota">Errores que siguen en ambas variantes: {persisten}.</p>',
+        texto = ", ".join(f"{n} {p}" for n, p in zip(nombres, persisten))
+        st.markdown(f'<p class="nota">Errores que siguen en ambas variantes: {texto}.</p>',
                     unsafe_allow_html=True)
 
+        st.write("")
+        st.markdown('<p class="titulo-col">Hacia dónde mira la atención</p>'
+                    '<p class="nota">Porcentaje de la atención que cae dentro de cada región, medido en '
+                    'validación sobre las pseudo-máscaras. La guía se diseñó para subir estos valores.</p>',
+                    unsafe_allow_html=True)
+        conc = concentracion.copy()
+        filas_c = []
+        for modelo in ["CNN + CBAM", "CNN + Self-Attention", "CNN + Cross-Attention"]:
+            sub = conc[conc.modelo == modelo]
+            for region in ["Célula", "Núcleo", "Citoplasma", "Contorno"]:
+                par = sub[sub.region == region].set_index("guiada").masa_pct
+                if len(par) < 2:
+                    continue
+                cambio = par[True] - par[False]
+                filas_c.append(f'<tr><td>{modelo.replace("CNN + ", "")}</td><td>{region}</td>'
+                               f'<td class="num">{coma(par[False], 1)} %</td>'
+                               f'<td class="num">{coma(par[True], 1)} %</td>'
+                               f'<td class="num sube">{coma(cambio, 1, True)} pp</td></tr>')
+        st.markdown('<table class="tabla-exp"><thead><tr><th>Modelo</th><th>Región</th>'
+                    '<th style="text-align:right">Sin guía</th><th style="text-align:right">Guiada</th>'
+                    f'<th style="text-align:right">Cambio</th></tr></thead><tbody>{"".join(filas_c)}</tbody>'
+                    '</table>', unsafe_allow_html=True)
+
     with der:
+        st.markdown('<p class="titulo-col">Efecto de la guía en el F1 macro</p>'
+                    '<p class="nota">Guiada menos sin guía, en puntos porcentuales, con su intervalo de '
+                    'confianza del 95 %. Si el intervalo cruza el cero, el cambio no es concluyente.</p>',
+                    unsafe_allow_html=True)
+        nombres_e, deltas, bajos, altos = [], [], [], []
+        for arq in ["cbam", "self", "atencion"]:
+            fila = efecto.loc[ARQ_EQUIPO[arq]]
+            nombres_e.append(M.NOMBRE_ARQ[arq])
+            deltas.append(fila.delta_pp)
+            bajos.append(fila.ic_inf_pp)
+            altos.append(fila.ic_sup_pp)
+        colores = ["#F08AA6" if a < 0 else ("#7CCF8A" if b > 0 else "#B8BFCC") for b, a in zip(bajos, altos)]
+        fig = go.Figure()
+        for n, d, b, a, col in zip(nombres_e, deltas, bajos, altos, colores):
+            fig.add_scatter(x=[b, a], y=[n, n], mode="lines", line=dict(color=col, width=4),
+                            hoverinfo="skip", showlegend=False)
+            fig.add_scatter(x=[d], y=[n], mode="markers+text", showlegend=False,
+                            marker=dict(size=13, color=col, line=dict(width=2, color="#1A1F2B")),
+                            text=[f"{coma(d, 2, True)} pp"], textposition="top center",
+                            textfont=dict(size=12, color="#ECE7DE"),
+                            hovertemplate=f"{n}: {coma(d, 2, True)} pp<br>IC 95 %: [{coma(b, 2, True)}, "
+                                          f"{coma(a, 2, True)}]<extra></extra>")
+        lim = max(abs(min(bajos)), abs(max(altos))) + 0.6
+        fig.update_layout(height=250, margin=dict(l=0, r=10, t=28, b=0), **CAPA,
+                          xaxis=dict(range=[-lim, lim], ticksuffix=" pp", zeroline=True, zerolinecolor="#6A7488",
+                                     zerolinewidth=1.5, showgrid=False),
+                          yaxis=dict(autorange="reversed", showgrid=False))
+        st.plotly_chart(fig, config={"displayModeBar": False}, key="efecto_ic")
+
         st.markdown('<p class="titulo-col">Cambio de F1 por clase con la guía</p>'
-                    '<p class="nota">Puntos porcentuales, guiada menos original. Rosado: la guía empeoró '
-                    'esa clase.</p>', unsafe_allow_html=True)
-        delta = np.array([100 * (df.loc[f"{a}_guiada_desde_cero"].f1_clase - df.loc[f"{a}_original"].f1_clase)
+                    '<p class="nota">Puntos porcentuales, guiada menos sin guía. Rosado: la guía empeoró '
+                    'esa clase; verde: la mejoró.</p>', unsafe_allow_html=True)
+        delta = np.array([100 * (df.loc[f"{a}_guiada"].f1_clase - df.loc[f"{a}_sin_guia"].f1_clase)
                           for a in ["cbam", "self", "atencion"]])
         lim = max(abs(delta).max(), 1)
         fig = go.Figure(go.Heatmap(
             z=delta.T, x=["CBAM", "Self-Attention", "Cross-Attention"], y=M.CLASES_ES,
             zmin=-lim, zmax=lim, colorscale=[[0, "#F08AA6"], [0.5, "#242B3A"], [1, "#7CCF8A"]],
-            text=[[f"{v:+.1f}".replace(".", ",") for v in fila] for fila in delta.T], texttemplate="%{text}",
+            text=[[coma(v, 1, True) for v in fila] for fila in delta.T], texttemplate="%{text}",
             textfont=dict(size=13), showscale=False, xgap=3, ygap=3,
             hovertemplate="%{y}, %{x}: %{z:+.2f} pp<extra></extra>"))
-        fig.update_layout(height=420, margin=dict(l=0, r=0, t=4, b=0),
-                          paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                          separators=",.", font=dict(family="Schibsted Grotesk, sans-serif", color="#C9CFDB"),
+        fig.update_layout(height=400, margin=dict(l=0, r=0, t=4, b=0), **CAPA,
                           yaxis=dict(autorange="reversed"), xaxis=dict(side="top"))
         st.plotly_chart(fig, config={"displayModeBar": False}, key="delta_f1")
 
         st.markdown(
             '<p class="nota" style="font-size:.86rem;color:#B8BFCC">La guía usa pseudo-máscaras de célula, '
-            'núcleo, citoplasma y contorno para empujar la atención hacia esas regiones. En la mesa se ve '
-            'que lo logra: CBAM guiada se concentra en la célula mientras la original reparte su atención '
-            'por el fondo. Pero esa concentración no se tradujo en mejor clasificación: las tres '
-            'arquitecturas guiadas quedan por debajo de su versión original en test.</p>',
-            unsafe_allow_html=True)
+            'núcleo, citoplasma y contorno para empujar la atención hacia esas regiones, y lo consigue: '
+            'en las tres arquitecturas sube la proporción de atención dentro de las regiones, sobre todo en '
+            'CBAM, que pasa a concentrarse en la célula en lugar del fondo. Ese cambio no se traduce en mejor '
+            'clasificación. En CBAM el F1 macro baja de forma clara, con un intervalo completamente por '
+            'debajo de cero. En Self-Attention y Cross-Attention los cambios son pequeños y sus intervalos '
+            'incluyen el cero, así que no se puede afirmar que la guía mejore o empeore esos modelos. El '
+            'mejor modelo sigue siendo Self-Attention sin guía.</p>', unsafe_allow_html=True)
 
 
 if ss.vista == "Subir imágenes":
