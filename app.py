@@ -99,19 +99,38 @@ div[data-testid="stMarkdownContainer"] p.nota { color: #8D96A8; font-size: .8rem
 .tabla-conteo .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla-conteo tfoot td { color: #8D96A8; border-bottom: none !important; }
 .tabla-conteo i { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .45rem; }
-.envoltura-modelos { overflow-x: auto; }
-.tabla-modelos { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .9rem; }
-.tabla-modelos th, .tabla-modelos td { border: none !important; padding: .42rem .6rem; }
-.tabla-modelos th { color: #8D96A8; font-weight: 500; text-align: left; line-height: 1.2;
-                    vertical-align: bottom; border-bottom: 1px solid #343D50 !important; }
-.tabla-modelos td { border-bottom: 1px solid #262E3E !important; }
-.tabla-modelos .num { text-align: right; font-variant-numeric: tabular-nums; }
-.tabla-modelos td.real { color: #ECE7DE; font-weight: 600; border-right: 1px solid #343D50 !important; }
-.tabla-modelos td.distinto { color: #F08AA6; font-weight: 600; }
-.tabla-modelos td.cero { color: #59627A; }
-.tabla-modelos tfoot td { color: #8D96A8; border-bottom: none !important; }
-.tabla-modelos tr.aciertos td { color: #B8BFCC; }
-.tabla-modelos i { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .45rem; }
+.envoltura-modelos { overflow-x: auto; background: #20263A; border: 1px solid #2E3647; border-radius: 12px;
+                      padding: .6rem .8rem .4rem; }
+.tabla-modelos { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 4px 4px; font-size: .95rem; }
+.tabla-modelos th, .tabla-modelos td { border: none !important; padding: 0; }
+.tabla-modelos tr, .tabla-modelos thead, .tabla-modelos tbody, .tabla-modelos tfoot {
+    border: none !important; background: transparent !important; }
+.tabla-modelos td.clase, .tabla-modelos th.clase { width: 1%; }
+.tabla-modelos th { color: #B8BFCC; font-weight: 600; font-size: .8rem; line-height: 1.2; vertical-align: bottom;
+                    padding: .2rem .3rem .45rem; }
+.tabla-modelos .clase { text-align: left; white-space: nowrap; padding-right: 1rem; color: #ECE7DE; }
+.tabla-modelos th.clase { color: #8D96A8; }
+.tabla-modelos .num { text-align: center; font-variant-numeric: tabular-nums; }
+.tabla-modelos .caja { display: flex; align-items: baseline; justify-content: center; gap: .3rem;
+                       border-radius: 7px; padding: .42rem .3rem; min-width: 3.6rem; }
+.tabla-modelos .cifra { font-weight: 600; color: #F4F1EC; }
+.tabla-modelos td.cero .cifra { color: #59627A; font-weight: 400; }
+.tabla-modelos td.distinto .caja { box-shadow: inset 0 0 0 1.5px #F08AA6; }
+.tabla-modelos .dif { font-size: .72rem; font-weight: 700; color: #1A1F2B; background: #F08AA6;
+                      border-radius: 999px; padding: .02rem .36rem; }
+.tabla-modelos .col-real { background: #2B3346; border-radius: 7px; }
+.tabla-modelos td.col-real .cifra { font-size: 1.05rem; color: #FFFFFF; }
+.tabla-modelos th.col-real { color: #F4F1EC; border-radius: 7px 7px 0 0; padding-top: .45rem; }
+.tabla-modelos .clase i { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .5rem;
+                          vertical-align: -1px; }
+.tabla-modelos tr.total td { color: #8D96A8; font-size: .85rem; padding: .5rem .3rem .2rem; }
+.tabla-modelos tr.aciertos td { padding: .2rem .3rem .5rem; }
+.tabla-modelos tr.aciertos td.clase { color: #ECE7DE; font-weight: 600; }
+.tabla-modelos .acierto { font-weight: 700; color: #ECE7DE; font-size: 1rem; }
+.tabla-modelos .acierto small { font-weight: 400; color: #8D96A8; font-size: .75rem; margin-left: .1rem; }
+.tabla-modelos .acierto.top { color: #F08AA6; }
+.tabla-modelos .barrita { display: block; height: 4px; background: #2E3647; border-radius: 2px; margin: .35rem .4rem 0; }
+.tabla-modelos .barrita i { display: block; height: 100%; background: #7CCF8A; border-radius: 2px; }
 .tabla-exp { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .tabla-exp th, .tabla-exp td { border-left: none !important; border-right: none !important; }
 .tabla-exp th { text-align: left; font-weight: 500; color: #8D96A8; padding: .4rem .5rem;
@@ -432,36 +451,50 @@ ORDEN_MODELOS = ["normal_sin_guia", "cbam_sin_guia", "cbam_guiada", "self_sin_gu
                  "self_guiada", "atencion_sin_guia", "atencion_guiada"]
 
 
+def tinte(hex_color, alfa):
+    r, g, b = (int(hex_color[k:k + 2], 16) for k in (1, 3, 5))
+    return f"rgba({r},{g},{b},{alfa:.2f})"
+
+
 def tabla_modelos(claves):
     votos = np.stack([probs_de(c) for c in claves]).argmax(-1)
     cuentas = {t: np.bincount(votos[:, TAGS.index(t)], minlength=8) for t in ORDEN_MODELOS}
     reales = [real_de(c) for c in claves]
     real = np.bincount(reales, minlength=8) if all(r is not None for r in reales) else None
+    tope = max(max(v.max() for v in cuentas.values()), real.max() if real is not None else 0, 1)
 
-    cab = '<th>Clase</th>' + ('<th class="num">Real</th>' if real is not None else "")
+    cab = '<th class="clase">Clase</th>' + ('<th class="num col-real">Real</th>' if real is not None else "")
     cab += "".join(f'<th class="num">{CORTO_MODELO[t]}</th>' for t in ORDEN_MODELOS)
     filas = []
     for c in range(8):
-        celdas = f'<td>{punto(c)}{M.CLASES_ES[c]}</td>'
+        color = COLORES[c]
+        celdas = f'<td class="clase">{punto(c)}{M.CLASES_ES[c]}</td>'
         if real is not None:
-            celdas += f'<td class="num real">{real[c]}</td>'
+            celdas += f'<td class="num col-real"><span class="cifra">{real[c]}</span></td>'
         for t in ORDEN_MODELOS:
-            v = cuentas[t][c]
+            v = int(cuentas[t][c])
+            fondo = tinte(color, 0.08 + 0.42 * v / tope) if v else "transparent"
+            extra = ""
+            clase = "num"
             if real is not None and v != real[c]:
-                dif = int(v - real[c])
-                celdas += f'<td class="num distinto" title="{dif:+d} frente a la etiqueta real">{v}</td>'
-            else:
-                celdas += f'<td class="num{" cero" if v == 0 else ""}">{v}</td>'
+                dif = v - int(real[c])
+                extra = f'<span class="dif">{dif:+d}</span>'
+                clase += " distinto"
+            elif v == 0:
+                clase += " cero"
+            celdas += (f'<td class="{clase}"><span class="caja" style="background:{fondo}">'
+                       f'<span class="cifra">{v}</span>{extra}</span></td>')
         filas.append(f"<tr>{celdas}</tr>")
+
     n = len(claves)
-    pie = "<td>Total</td>" + (f'<td class="num">{n}</td>' if real is not None else "")
-    pie += "".join(f'<td class="num">{n}</td>' for _ in ORDEN_MODELOS)
+    pie = '<tr class="total"><td class="clase">Total</td>' + (f'<td class="num col-real">{n}</td>' if real is not None else "")
+    pie += "".join(f'<td class="num">{n}</td>' for _ in ORDEN_MODELOS) + "</tr>"
     if real is not None:
-        aciertos = "<td>Aciertos</td><td></td>" + "".join(
-            f'<td class="num">{int((votos[:, TAGS.index(t)] == np.array(reales)).sum())}</td>' for t in ORDEN_MODELOS)
-        pie = f"<tr>{pie}</tr><tr class=\"aciertos\">{aciertos}</tr>"
-    else:
-        pie = f"<tr>{pie}</tr>"
+        aciertos = [int((votos[:, TAGS.index(t)] == np.array(reales)).sum()) for t in ORDEN_MODELOS]
+        mejor = max(aciertos)
+        pie += '<tr class="aciertos"><td class="clase">Aciertos</td><td class="col-real"></td>' + "".join(
+            f'<td class="num"><span class="acierto{" top" if a == mejor else ""}">{a}<small>/{n}</small></span>'
+            f'<span class="barrita"><i style="width:{100 * a / n:.1f}%"></i></span></td>' for a in aciertos) + "</tr>"
     return (f'<div class="envoltura-modelos"><table class="tabla-modelos"><thead><tr>{cab}</tr></thead>'
             f'<tbody>{"".join(filas)}</tbody><tfoot>{pie}</tfoot></table></div>')
 
@@ -620,8 +653,9 @@ def vista_mesa():
 
     st.write("")
     st.markdown('<p class="titulo-col">Conteo por clase en cada modelo</p>'
-                '<p class="nota">Cuántas células del lote asigna cada modelo a cada clase. Cuando el lote tiene '
-                'etiqueta, los valores que no coinciden con la columna Real aparecen resaltados.</p>',
+                '<p class="nota">Cuántas células del lote asigna cada modelo a cada clase; el color se intensifica '
+                'con el número. Cuando el lote tiene etiqueta, las celdas que no coinciden con la columna Real '
+                'quedan marcadas con la diferencia, y abajo se ve cuántas acierta cada modelo.</p>',
                 unsafe_allow_html=True)
     st.markdown(tabla_modelos(claves), unsafe_allow_html=True)
 
