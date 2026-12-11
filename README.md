@@ -1,14 +1,3 @@
----
-title: Mesa de células
-emoji: 🩸
-colorFrom: indigo
-colorTo: pink
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Células sanguíneas con CNN y mecanismos de atención
----
-
 # Mesa de células
 
 Interfaz del proyecto final de Deep Learning del Grupo 12: clasificación de ocho tipos de
